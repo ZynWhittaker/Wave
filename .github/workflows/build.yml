@@ -3,6 +3,8 @@ on: [push, workflow_dispatch]
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - run: unzip -o WavePrime-android.zip
@@ -14,3 +16,10 @@ jobs:
       - run: cp WavePrime/app/build/outputs/apk/debug/app-debug.apk WavePrime.apk
       - uses: actions/upload-artifact@v4
         with: { name: WavePrime, path: WavePrime.apk }
+      - name: Terbitkan release (untuk butang Update)
+        if: github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$((100 + GITHUB_RUN_NUMBER))
+          gh release create "v$V" WavePrime.apk --title "WavePrime 1.0.$V" --notes "Update 1.0.$V"
