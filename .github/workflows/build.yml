@@ -12,7 +12,16 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
+      - name: Sediakan keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "Secret KEYSTORE_BASE64 tiada"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/waveprime.keystore"
       - run: cd WavePrime && gradle assembleDebug --no-daemon
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/waveprime.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       - run: cp WavePrime/app/build/outputs/apk/debug/app-debug.apk WavePrime.apk
       - uses: actions/upload-artifact@v4
         with: { name: WavePrime, path: WavePrime.apk }
